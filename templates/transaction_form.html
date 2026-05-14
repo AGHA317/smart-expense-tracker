@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{% if transaction %}Edit{% else %}New{% endif %} transaction · Cashflow{% endblock %}
+
+{% block content %}
+  <header class="page-header fade-in">
+    <div>
+      <div class="eyebrow">{% if transaction %}Editing transaction #{{ transaction.id }}{% else %}New entry{% endif %}</div>
+      <h1>{% if transaction %}Edit transaction{% else %}Add a transaction{% endif %}</h1>
+      <p class="sub">Choose income or expense, then fill in the details.</p>
+    </div>
+    <a href="{{ url_for('transactions.index') }}" class="btn btn-ghost">← Back</a>
+  </header>
+
+  <div class="card fade-in" style="max-width: 720px;">
+    <form method="POST">
+      <div class="form-grid">
+        <div class="field">
+          <label for="type">Type</label>
+          <select id="type" name="type" {% if transaction %}disabled{% endif %}>
+            <option value="expense" {% if transaction and transaction.type == 'expense' %}selected{% endif %}>Expense</option>
+            <option value="income"  {% if transaction and transaction.type == 'income' %}selected{% endif %}>Income</option>
+          </select>
+          {% if transaction %}
+            <input type="hidden" name="type" value="{{ transaction.type }}">
+          {% endif %}
+        </div>
+
+        <div class="field">
+          <label for="amount">Amount</label>
+          <input id="amount" name="amount" type="number" step="0.01" min="0" required
+                 value="{{ transaction.amount if transaction else '' }}"
+                 placeholder="0.00">
+        </div>
+
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" name="date" type="date" required
+                 value="{{ transaction.date if transaction else today }}">
+        </div>
+
+        <div class="field">
+          <label for="category_id">Category</label>
+          <select id="category_id" name="category_id">
+            <option value="">— No category —</option>
+            {% for c in categories %}
+              <option value="{{ c.id }}"
+                      data-type="{{ c.type }}"
+                      {% if transaction and transaction.category_id == c.id %}selected{% endif %}>
+                {{ c.icon }} {{ c.name }} ({{ c.type }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field" style="grid-column: 1 / -1;">
+          <label for="description">Description</label>
+          <input id="description" name="description" type="text" maxlength="200"
+                 value="{{ transaction.description if transaction else '' }}"
+                 placeholder="e.g. Grocery shopping at Rimi">
+        </div>
+      </div>
+
+      <hr class="soft">
+
+      <div class="flex" style="gap:10px;">
+        <button class="btn btn-primary" type="submit">
+          {% if transaction %}Save changes{% else %}Add transaction{% endif %}
+        </button>
+        <a class="btn btn-ghost" href="{{ url_for('transactions.index') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+<script>
+  // Filter the category dropdown to match the selected type
+  const typeSelect = document.getElementById("type");
+  const catSelect  = document.getElementById("category_id");
+  if (typeSelect && catSelect) {
+    function syncCategories() {
+      const t = typeSelect.value;
+      let firstMatching = null;
+      Array.from(catSelect.options).forEach(o => {
+        if (!o.value) return;
+        const matches = o.dataset.type === t;
+        o.hidden = !matches;
+        if (matches && !firstMatching) firstMatching = o;
+      });
+      // If current selection no longer fits, fall back
+      const current = catSelect.options[catSelect.selectedIndex];
+      if (current && current.value && current.dataset.type !== t) {
+        catSelect.value = "";
+      }
+    }
+    typeSelect.addEventListener("change", syncCategories);
+    syncCategories();
+  }
+</script>
+{% endblock %}

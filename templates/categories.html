@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Categories · Cashflow{% endblock %}
+
+{% block content %}
+  <header class="page-header fade-in">
+    <div>
+      <div class="eyebrow">Organize</div>
+      <h1>Categories</h1>
+      <p class="sub">Customize how your income and expenses are grouped.</p>
+    </div>
+  </header>
+
+  <div class="card mb-lg fade-in">
+    <div class="card-title">Add a category</div>
+    <form method="POST" action="{{ url_for('categories.create') }}">
+      <div class="form-grid">
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" required maxlength="40" placeholder="e.g. Groceries">
+        </div>
+        <div class="field">
+          <label for="icon">Emoji</label>
+          <input id="icon" name="icon" type="text" maxlength="4" placeholder="🍎" value="🏷️">
+        </div>
+        <div class="field">
+          <label for="type">Type</label>
+          <select id="type" name="type">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" type="submit">Add category</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="grid-2">
+    {% set income_cats  = categories | selectattr('type', 'equalto', 'income')  | list %}
+    {% set expense_cats = categories | selectattr('type', 'equalto', 'expense') | list %}
+
+    <div class="card fade-in">
+      <div class="card-title">Expense categories <span class="hint">{{ expense_cats|length }}</span></div>
+      {% if expense_cats %}
+        <table class="data">
+          <tbody>
+            {% for c in expense_cats %}
+              <tr>
+                <td style="width:60%;">{{ c.icon }} {{ c.name }}</td>
+                <td><span class="chip expense">expense</span></td>
+                <td class="right">
+                  <form method="POST" action="{{ url_for('categories.delete', cat_id=c.id) }}"
+                        data-confirm="Delete '{{ c.name }}'? Linked transactions will keep their amounts but lose the category.">
+                    <button class="danger" type="submit">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty">No expense categories.</div>
+      {% endif %}
+    </div>
+
+    <div class="card fade-in">
+      <div class="card-title">Income categories <span class="hint">{{ income_cats|length }}</span></div>
+      {% if income_cats %}
+        <table class="data">
+          <tbody>
+            {% for c in income_cats %}
+              <tr>
+                <td style="width:60%;">{{ c.icon }} {{ c.name }}</td>
+                <td><span class="chip income">income</span></td>
+                <td class="right">
+                  <form method="POST" action="{{ url_for('categories.delete', cat_id=c.id) }}"
+                        data-confirm="Delete '{{ c.name }}'?">
+                    <button class="danger" type="submit">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty">No income categories.</div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

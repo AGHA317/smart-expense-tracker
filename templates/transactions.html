@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Transactions · Cashflow{% endblock %}
+
+{% block content %}
+  <header class="page-header fade-in">
+    <div>
+      <div class="eyebrow">All activity</div>
+      <h1>Transactions</h1>
+      <p class="sub">Filter, edit, or delete any transaction.</p>
+    </div>
+    <a href="{{ url_for('transactions.new') }}" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+      New transaction
+    </a>
+  </header>
+
+  <form method="GET" class="filter-row fade-in">
+    <div class="field">
+      <label>Type</label>
+      <select name="type">
+        <option value="">All</option>
+        <option value="income"  {% if filter_type == 'income' %}selected{% endif %}>Income</option>
+        <option value="expense" {% if filter_type == 'expense' %}selected{% endif %}>Expense</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select name="category_id">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if filter_category_id == c.id %}selected{% endif %}>
+            {{ c.icon }} {{ c.name }} ({{ c.type }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label>From</label>
+      <input type="date" name="start_date" value="{{ filter_start_date }}">
+    </div>
+    <div class="field">
+      <label>To</label>
+      <input type="date" name="end_date" value="{{ filter_end_date }}">
+    </div>
+    <div class="field" style="justify-content:flex-end;">
+      <label>&nbsp;</label>
+      <div class="flex" style="gap:6px;">
+        <button class="btn btn-primary" type="submit">Apply</button>
+        <a class="btn btn-ghost" href="{{ url_for('transactions.index') }}">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="card fade-in" style="padding: 4px 0;">
+    {% if transactions %}
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Type</th>
+            <th class="right">Amount</th>
+            <th class="right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+            <tr>
+              <td>{{ t.date }}</td>
+              <td>{{ t.description or '—' }}</td>
+              <td>
+                {% if t.category_name %}
+                  <span class="chip">{{ t.category_icon }} {{ t.category_name }}</span>
+                {% else %}<span class="muted">—</span>{% endif %}
+              </td>
+              <td>
+                <span class="chip {{ t.type }}">{{ t.type|capitalize }}</span>
+              </td>
+              <td class="txn-amount {{ t.type }}">
+                {% if t.type == 'income' %}+{% else %}−{% endif %}{{ t.amount|money }}
+              </td>
+              <td>
+                <div class="row-actions">
+                  <a href="{{ url_for('transactions.edit', txn_id=t.id) }}">Edit</a>
+                  <form method="POST" action="{{ url_for('transactions.delete', txn_id=t.id) }}"
+                        style="display:inline" data-confirm="Delete this transaction?">
+                    <button class="danger" type="submit">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty">
+        <span class="ico">📭</span>
+        No transactions match your filters.
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

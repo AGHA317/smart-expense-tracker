@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Report · {{ report.month_label }}{% endblock %}
+
+{% block content %}
+  <header class="page-header fade-in">
+    <div>
+      <div class="eyebrow">Monthly report</div>
+      <h1>{{ report.month_label }}</h1>
+      <p class="sub">A full breakdown of your finances for the month.</p>
+    </div>
+    <form method="GET" class="flex" style="gap:6px;">
+      <select name="month" onchange="this.form.submit()" style="background:var(--bg-elev); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px; font-family:inherit;">
+        {% for m in range(1, 13) %}
+          <option value="{{ m }}" {% if m == month %}selected{% endif %}>
+            {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1] }}
+          </option>
+        {% endfor %}
+      </select>
+      <select name="year" onchange="this.form.submit()" style="background:var(--bg-elev); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px; font-family:inherit;">
+        {% for y in range(year - 3, year + 2) %}
+          <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </header>
+
+  <!-- Summary tiles -->
+  <section class="stat-grid">
+    <div class="stat featured fade-in">
+      <div class="label">Net for the month</div>
+      <div class="value numeric">{{ report.totals.balance|money }}</div>
+      <div class="foot">Savings rate · {{ report.savings_rate }}%</div>
+    </div>
+    <div class="stat fade-in">
+      <div class="label">Income</div>
+      <div class="value numeric">{{ report.totals.income|money }}</div>
+      <div class="foot">{{ report.income_by_category|length }} sources</div>
+    </div>
+    <div class="stat fade-in">
+      <div class="label">Expenses</div>
+      <div class="value numeric">{{ report.totals.expense|money }}</div>
+      <div class="foot">{{ report.expenses_by_category|length }} categories</div>
+    </div>
+    <div class="stat fade-in">
+      <div class="label">Transactions</div>
+      <div class="value numeric">{{ report.transaction_count }}</div>
+      <div class="foot">
+        {% if report.largest_expense %}
+          Largest: {{ report.largest_expense.amount|money }}
+        {% else %}—{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Charts -->
+  <section class="grid-2 mb-lg">
+    <div class="card fade-in">
+      <div class="card-title">Daily cash flow</div>
+      <div class="chart-wrap tall"><canvas id="report-daily"></canvas></div>
+    </div>
+    <div class="card fade-in">
+      <div class="card-title">Expense breakdown</div>
+      <div class="chart-wrap tall"><canvas id="report-expense"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Tables -->
+  <section class="grid-2">
+    <div class="card fade-in">
+      <div class="card-title">Top expense categories</div>
+      {% if report.expenses_by_category %}
+        <table class="data">
+          <thead><tr><th>Category</th><th class="right">Total</th><th class="right">Share</th></tr></thead>
+          <tbody>
+            {% set total = report.totals.expense %}
+            {% for c in report.expenses_by_category %}
+              <tr>
+                <td>{{ c.icon }} {{ c.name }}</td>
+                <td class="right numeric">{{ c.total|money }}</td>
+                <td class="right muted">
+                  {% if total > 0 %}{{ '%.1f'|format(c.total / total * 100) }}%{% else %}—{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty">No expenses this month.</div>
+      {% endif %}
+    </div>
+
+    <div class="card fade-in">
+      <div class="card-title">Income sources</div>
+      {% if report.income_by_category %}
+        <table class="data">
+          <thead><tr><th>Source</th><th class="right">Total</th><th class="right">Share</th></tr></thead>
+          <tbody>
+            {% set total = report.totals.income %}
+            {% for c in report.income_by_category %}
+              <tr>
+                <td>{{ c.icon }} {{ c.name }}</td>
+                <td class="right numeric">{{ c.total|money }}</td>
+                <td class="right muted">
+                  {% if total > 0 %}{{ '%.1f'|format(c.total / total * 100) }}%{% else %}—{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty">No income this month.</div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  const REPORT = {
+    daily:    {{ report.daily_series|tojson }},
+    expense:  {{ report.expenses_by_category|tojson }},
+  };
+  function drawReport() {
+    ExpenseCharts.renderDailyLine ("report-daily",   REPORT.daily);
+    ExpenseCharts.renderExpensePie("report-expense", REPORT.expense);
+  }
+  drawReport();
+  document.addEventListener("themechange", () => setTimeout(drawReport, 60));
+</script>
+{% endblock %}

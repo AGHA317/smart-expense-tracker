@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Smart Expense Tracker{% endblock %}</title>
+
+  <!-- Distinctive type pairing: Fraunces serif + Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if g.user %}
+    <button class="sidebar-toggle" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <div class="scrim"></div>
+
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">$</div>
+          <div>
+            <div class="brand-name">Cashflow</div>
+            <div class="brand-sub">expense tracker</div>
+          </div>
+        </div>
+
+        <nav class="nav-section">
+          <div class="nav-label">Overview</div>
+          <a href="{{ url_for('main.dashboard') }}"
+             class="nav-item {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            Dashboard
+          </a>
+          <a href="{{ url_for('transactions.index') }}"
+             class="nav-item {% if 'transactions' in request.endpoint %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18M3 12h18M3 17h12"/></svg>
+            Transactions
+          </a>
+          <a href="{{ url_for('budgets.index') }}"
+             class="nav-item {% if 'budgets' in request.endpoint %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/></svg>
+            Budgets
+          </a>
+          <a href="{{ url_for('reports.index') }}"
+             class="nav-item {% if 'reports' in request.endpoint %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg>
+            Reports
+          </a>
+          <a href="{{ url_for('categories.index') }}"
+             class="nav-item {% if 'categories' in request.endpoint %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg>
+            Categories
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="user-pill">
+            <div class="avatar">{{ g.user.username[0]|upper }}</div>
+            <div style="min-width:0; flex:1;">
+              <div class="user-name" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ g.user.username }}</div>
+              <div class="user-mail" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ g.user.email }}</div>
+            </div>
+          </div>
+          <div class="flex" style="gap:6px;">
+            <button class="icon-btn" onclick="toggleTheme()" style="flex:1; justify-content:center;">
+              <span data-theme-icon>🌙</span>
+              <span data-theme-label>Dark mode</span>
+            </button>
+          </div>
+          <a class="icon-btn" href="{{ url_for('auth.logout') }}" style="margin-top:8px; width:100%; justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+            Log out
+          </a>
+        </div>
+      </aside>
+
+      <main class="main">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  {% else %}
+    {% block guest_content %}{% endblock %}
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

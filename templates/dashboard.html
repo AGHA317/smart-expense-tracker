@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Cashflow{% endblock %}
+
+{% block content %}
+  <header class="page-header fade-in">
+    <div>
+      <div class="eyebrow">{{ summary.month_label }}</div>
+      <h1>Hello, {{ g.user.username }}.</h1>
+      <p class="sub">Here's where your money stands today.</p>
+    </div>
+    <a href="{{ url_for('transactions.new') }}" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+      New transaction
+    </a>
+  </header>
+
+  <!-- Stat tiles -->
+  <section class="stat-grid">
+    <div class="stat featured fade-in">
+      <div class="label">Total balance</div>
+      <div class="value numeric">{{ summary.balance|money }}</div>
+      <div class="foot">Lifetime net cash flow</div>
+    </div>
+    <div class="stat fade-in">
+      <div class="label">Income this month</div>
+      <div class="value numeric">{{ summary.month_income|money }}</div>
+      <div class="foot">
+        {% if summary.income_change_pct is not none %}
+          {% if summary.income_change_pct >= 0 %}
+            <span class="trend-pill up">▲ {{ summary.income_change_pct }}%</span>
+          {% else %}
+            <span class="trend-pill down">▼ {{ summary.income_change_pct|abs }}%</span>
+          {% endif %}
+          vs last month
+        {% else %}
+          No comparison data yet
+        {% endif %}
+      </div>
+    </div>
+    <div class="stat fade-in">
+      <div class="label">Spending this month</div>
+      <div class="value numeric">{{ summary.month_expense|money }}</div>
+      <div class="foot">
+        {% if summary.expense_change_pct is not none %}
+          {% if summary.expense_change_pct <= 0 %}
+            <span class="trend-pill up">▼ {{ summary.expense_change_pct|abs }}%</span>
+          {% else %}
+            <span class="trend-pill down">▲ {{ summary.expense_change_pct }}%</span>
+          {% endif %}
+          vs last month
+        {% else %}
+          No comparison data yet
+        {% endif %}
+      </div>
+    </div>
+    <div class="stat fade-in">
+      <div class="label">Net this month</div>
+      <div class="value numeric {% if summary.month_balance < 0 %}trend-down{% else %}trend-up{% endif %}">
+        {{ summary.month_balance|money }}
+      </div>
+      <div class="foot">Income − Expenses</div>
+    </div>
+  </section>
+
+  <!-- Charts row -->
+  <section class="grid-2 mb-lg">
+    <div class="card fade-in">
+      <div class="card-title">
+        Cash flow trend
+        <span class="hint">Last 6 months</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-monthly-bar"></canvas></div>
+    </div>
+    <div class="card fade-in">
+      <div class="card-title">
+        Where your money goes
+        <span class="hint">By category</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="chart-expense-pie"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Bottom row: recent + budgets -->
+  <section class="grid-2">
+    <div class="card fade-in">
+      <div class="card-title">
+        Daily cash flow
+        <span class="hint">This month</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-daily-line"></canvas></div>
+    </div>
+
+    <div class="card fade-in">
+      <div class="card-title">
+        Recent activity
+        <a href="{{ url_for('transactions.index') }}" class="hint" style="text-decoration:none;">View all →</a>
+      </div>
+      {% if recent %}
+        <div class="txn-list">
+          {% for t in recent %}
+            <div class="txn-row">
+              <div class="txn-icon">{{ t.category_icon or '🏷️' }}</div>
+              <div>
+                <div class="txn-desc">{{ t.description or 'No description' }}</div>
+                <div class="txn-cat">{{ t.category_name or 'Uncategorized' }} · {{ t.date }}</div>
+              </div>
+              <div></div>
+              <div class="txn-amount {{ t.type }}">
+                {% if t.type == 'income' %}+{% else %}−{% endif %}{{ t.amount|money }}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">
+          <span class="ico">✨</span>
+          No transactions yet — <a href="{{ url_for('transactions.new') }}">add your first</a>.
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if budgets %}
+  <section class="card mt-lg fade-in">
+    <div class="card-title">
+      Monthly budgets
+      <a href="{{ url_for('budgets.index') }}" class="hint" style="text-decoration:none;">Manage →</a>
+    </div>
+    <div class="grid-3">
+      {% for b in budgets %}
+        <div class="budget-card">
+          <div class="budget-head">
+            <span class="budget-name">{{ b.category_icon or '🏷️' }} {{ b.category_name or 'All categories' }}</span>
+            <span class="chip {{ 'expense' if b.over_budget else '' }}">{{ b.percent }}%</span>
+          </div>
+          <div class="progress">
+            <div class="progress-fill {{ 'over' if b.over_budget else 'warn' if b.percent > 75 else '' }}"
+                 style="width: {{ b.percent if b.percent <= 100 else 100 }}%"></div>
+          </div>
+          <div class="budget-meta">
+            <span><span class="numeric">{{ b.spent|money }}</span> spent</span>
+            <span><span class="numeric">{{ b.amount|money }}</span> budget</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

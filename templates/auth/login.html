@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Cashflow{% endblock %}
+
+{% block guest_content %}
+<div class="auth-shell">
+  <section class="auth-art">
+    <div>
+      <div class="flex" style="gap:10px;">
+        <div class="brand-mark" style="background:rgba(255,255,255,0.18); color:white;">$</div>
+        <div class="brand-name">Cashflow</div>
+      </div>
+    </div>
+    <div>
+      <h1 class="hero">Money,<br><em>finally clarified.</em></h1>
+      <p class="lede">Track every euro, every dollar, every day. A modern expense tracker designed for students, freelancers, and anyone who wants to understand their money.</p>
+    </div>
+    <div class="demo-creds">
+      <b>Try the demo</b> — username <code>demo</code> · password <code>demo1234</code>
+    </div>
+  </section>
+
+  <section class="auth-form">
+    <h2>Welcome back</h2>
+    <p class="sub">Sign in to continue to your dashboard.</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <div class="field">
+        <label for="identifier">Username or email</label>
+        <input id="identifier" name="identifier" type="text" required autofocus autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+    <p class="alt">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+  </section>
+</div>
+{% endblock %}
